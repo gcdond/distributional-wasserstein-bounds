@@ -67,7 +67,7 @@ CONFIG = {
     },
 
     "model": {
-        "hidden_layer_sizes": (30,10),
+        "hidden_layer_sizes": (300,100),
         "activation": "relu",
         "solver": "adam",
         "max_iter": 500,
@@ -87,7 +87,7 @@ CONFIG = {
     },
 
     "soga": {
-        "n_pruned_soga": 4,
+        "n_pruned_soga": 8,
         "n_pruned_soga_sweep_iterations": None, # set to None to disable sweep and run single SOGA with n_pruned_soga
         "output_mode": "logits",  # "logits" or "hard_labels"
         "tmp_dir": "/tmp/output",
@@ -116,9 +116,9 @@ CONFIG = {
     },
     #ATTENTION: the following settings are only used for sensitivity analysis, and override the corresponding main settings for SOGA and GM when running sensitivity.py. They are ignored in main_surrogate.py.
     "sensitivity": {
-        "max_input_dim": 20,  # maximum input dimension to test for sensitivity (starting from 1; it affects the input gm)
+        "max_input_dim": 5,  # maximum input dimension to test for sensitivity (starting from 1; it affects the input gm)
         "n_ablations_input_dim": 5, # number of input dimensions ablations
-        "max_n_sensitivity_tests":40,  # maximum number of SOGA components
-        "n_ablations_soga": 15,  # number of SOGA ablations to run for sensitivity analysis (evenly spaced between 1 and max_n_sensitivity_tests)
+        "max_n_sensitivity_tests":10,  # maximum number of SOGA components
+        "n_ablations_soga": 10,  # number of SOGA ablations to run for sensitivity analysis (evenly spaced between 1 and max_n_sensitivity_tests)
     },
 }

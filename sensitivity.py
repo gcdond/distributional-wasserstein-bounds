@@ -7,7 +7,7 @@ from configs.config import CONFIG
 from datasets.loaders import load_dataset
 from experiments.training import train_mlp_classifier
 from experiments.population import generate_population_from_config
-from experiments.pairwise_logits import add_mc_logits_standard_normal
+from experiments.pairwise_logits import add_mc_logits
 
 
 from experiments.pairwise_hard_labels import (
@@ -74,7 +74,7 @@ def main():
 
         input_gm = input_gms[in_dim]
 
-        _, population_with_mc = add_mc_logits_standard_normal(
+        _, population_with_mc = add_mc_logits(
             population=population,
             input_dim=in_dim,
             n_mc_samples=CONFIG["mc"]["n_samples"],
