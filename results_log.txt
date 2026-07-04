@@ -1,0 +1,34 @@
+MAIN Results latex
+\begin{tabular}{lllll}
+\toprule
+avg abs error $\pm$ std & avg relative increase $\pm$ std & pearson & spearman & slope \\
+\midrule
+$0.037 \pm 0.028$ & $3.723 \pm 21.389\%$ & 0.989 & 0.984 & 0.942 \\
+\bottomrule
+\end{tabular}
+
+transport plan violations
+0.000\% & nan\%  & nan\% \\
+bound violations
+5.263 & 0.017 $\pm$ 0.011 & 0.035 & 
+for supplementary material:
+three way comparison
+\begin{tabular}{llllll}
+\toprule
+disagreement-dist corr & disagreement-dist avg abs error $\pm$ std & disagreement-test_disagreement corr & disagreement-test_disagreement avg abs error $\pm$ std & test_disagreement-dist corr & test_disagreement-dist avg abs error $\pm$ std \\
+\midrule
+0.993 & 0.024 $\pm$ 0.027 & 0.991 & 0.031 $\pm$ 0.023 & 0.989 & 0.037 $\pm$ 0.028 \\
+\bottomrule
+\end{tabular}
+
+bound violation supplementary diagnostics
+0.014 ± 0.015 & 0.008 [0.002, 0.027] & -0.020 ± 0.021 & -0.016 [-0.038, -0.006] & 0.033 ± 0.024 & 0.028 [0.016, 0.044] \\
+comparison with empirical Wasserstein distance
+\begin{tabular}{lllll}
+\toprule
+avg abs error $\pm$ std & avg relative increase $\pm$ std & pearson & spearman & slope \\
+\midrule
+$0.037 \pm 0.027$ & $6.442 \pm 23.716\%$ & 0.991 & 0.985 & 0.950 \\
+\bottomrule
+\end{tabular}
+
