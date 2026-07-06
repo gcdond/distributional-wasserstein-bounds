@@ -366,3 +366,129 @@ def save_heatmap(
     save_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
+
+
+
+def plot_sweep_boxplot(results, save_path=None,y_label=None):
+    results = results.copy()
+
+    if results.empty:
+        return
+
+    results = results.sort_values("n_components")
+
+    box_stats = [
+        {
+            "label": str(int(row["n_components"])),
+            "q1": row["q1"],
+            "med": row["median"],
+            "q3": row["q3"],
+            "whislo": row["lower_whisker"],
+            "whishi": row["upper_whisker"],
+            "fliers": [],
+        }
+        for _, row in results.iterrows()
+    ]
+
+    fig, ax = plt.subplots(figsize=(6.0, 3.8), dpi=150)
+
+    boxplot = ax.bxp(
+        box_stats,
+        widths=0.6,
+        patch_artist=True,
+        showfliers=False,
+    )
+
+    for patch in boxplot["boxes"]:
+        patch.set_facecolor("white")
+        patch.set_edgecolor(PAPER_COLOR)
+        patch.set_linewidth(0.9)
+
+    for median in boxplot["medians"]:
+        median.set_color(PAPER_COLOR)
+        median.set_linewidth(1.2)
+
+    for whisker in boxplot["whiskers"]:
+        whisker.set_color(PAPER_COLOR)
+        whisker.set_linewidth(0.9)
+
+    for cap in boxplot["caps"]:
+        cap.set_color(PAPER_COLOR)
+        cap.set_linewidth(0.9)
+
+    ax.set_xlabel("Number of components", fontsize=11)
+    if y_label is not None:
+        ax.set_ylabel(y_label, fontsize=11)
+    else:
+        ax.set_ylabel("Absolute error |W - RMSE|", fontsize=11)
+
+    _apply_paper_style(ax)
+
+    fig.tight_layout()
+
+    if save_path is not None:
+        save_path = Path(save_path)
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save_path, bbox_inches="tight")
+
+    plt.show()
+    plt.close(fig)
+
+
+
+def plot_labels_sweep_violations(results, save_path=None):
+    summary = results.copy()
+
+    fig, ax_left = plt.subplots(figsize=(6.2, 3.8), dpi=150)
+    ax_right = ax_left.twinx()
+
+    left_line = ax_left.plot(
+        summary["n_components"],
+        summary["% of violations"],
+        color=PAPER_COLOR,
+        marker="o",
+        linewidth=1.4,
+        markersize=5,
+        label="% of violations",
+    )
+    right_line = ax_right.plot(
+        summary["n_components"],
+        summary["avg violation when violated"],
+        color="#5f6f7a",
+        marker="s",
+        linewidth=1.4,
+        markersize=5,
+        label="Avg. violation",
+    )
+
+    ax_left.set_xlabel("Number of components", fontsize=11)
+    ax_left.set_ylabel("% of violations", fontsize=11)
+    ax_right.set_ylabel("Avg. violation", fontsize=11)
+    # ax_right.set_ylim(-1.05, 1.05)
+
+    _apply_paper_style(ax_left)
+    ax_right.spines["top"].set_visible(False)
+    ax_right.spines["left"].set_visible(False)
+    ax_right.spines["right"].set_linewidth(0.8)
+    ax_right.tick_params(axis="y", which="major", labelsize=10, width=0.8)
+    ax_right.grid(False)
+
+    lines = left_line + right_line
+    labels = [line.get_label() for line in lines]
+    ax_left.legend(
+        lines,
+        labels,
+        frameon=False,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.18),
+        ncol=2,
+        fontsize=9,
+    )
+
+    fig.tight_layout(rect=[0, 0, 1, 0.92])
+    if save_path is not None:
+        save_path = Path(save_path)
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save_path, bbox_inches="tight")
+    plt.show()
+    plt.close(fig)

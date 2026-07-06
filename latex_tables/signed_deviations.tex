@@ -1,0 +1,20 @@
+\begin{table*}[h]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{MC--SOGA} & \multicolumn{2}{c}{MC--Test} & \multicolumn{2}{c}{Test--SOGA} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Dataset & Mean SD & Median SD & Mean SD & Median SD & Mean SD & Median SD \\
+\midrule
+wine & $0.030 \pm 0.027$ & $0.025 \pm 0.031$ & $-0.035 \pm 0.016$ & $-0.039 \pm 0.019$ & $0.065 \pm 0.025$ & $0.064 \pm 0.030$ \\
+iris & $0.025 \pm 0.013$ & $0.020 \pm 0.014$ & $-0.017 \pm 0.013$ & $-0.018 \pm 0.018$ & $0.043 \pm 0.018$ & $0.033 \pm 0.023$ \\
+mnist\_PCA\_50 & $0.223 \pm 0.013$ & $0.227 \pm 0.013$ & $0.009 \pm 0.006$ & $0.006 \pm 0.006$ & $0.214 \pm 0.014$ & $0.221 \pm 0.016$ \\
+mnist\_binary & $0.266 \pm 0.081$ & $0.260 \pm 0.081$ & $0.015 \pm 0.009$ & $0.010 \pm 0.004$ & $0.251 \pm 0.072$ & $0.256 \pm 0.078$ \\
+\bottomrule
+\end{tabular}
+\caption{Signed deviations are computed on violating pairs only. Positive values indicate that the first quantity is larger than the second. For each seed, mean and median signed deviations are computed across violating pairs. Entries report mean $\pm$ standard deviation across seeds.}
+\label{tab:viol_diag}
+\end{table*}

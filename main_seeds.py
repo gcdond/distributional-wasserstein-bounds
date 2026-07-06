@@ -58,14 +58,14 @@ parser.add_argument(
 args = parser.parse_args()
 
 CONFIG["dataset"]["dataset"] = args.dataset
-CONFIG["dataset"]["random_state"] = args.seed
+CONFIG["model"]["random_state"] = args.seed
 
 if args.output_mode == "logits" or args.output_mode == "hard_labels":
     CONFIG["soga"]["output_mode"] = args.output_mode
 else :
     raise ValueError(f"Unsupported output_mode: {args.output_mode}. Must be 'logits' or 'hard_labels'.")
 
-if CONFIG["dataset"]["dataset"] == "mnist" and  CONFIG['dataset']['binary_labels']:
+if CONFIG['dataset']['binary_labels']:
     CONFIG["model"]["hidden_layer_sizes"]=(30,10)
         
 
@@ -195,7 +195,7 @@ def main():
                 )
 
                 summary_df = pd.DataFrame([summary_row])
-                summary_path = results_dir / f"SEED_{CONFIG['dataset']['random_state']}_logits_summary.csv"
+                summary_path = results_dir / f"SEED_{CONFIG['model']['random_state']}_logits_summary.csv"
                 summary_df.to_csv(summary_path, index=False, float_format="%.6g")
         else:
             # this runs a sweep over the number of SOGA components to see how the distributional summary is affected by the number of components in the SOGA approximation
@@ -238,8 +238,12 @@ def main():
 
     elif CONFIG["soga"]["output_mode"] == "hard_labels":
         # this runs the hard labels experiments, which are similar to the logits experiments but use hard labels instead of logits
-
-        results_dir = Path(__file__).resolve().parent / "results"/ "labels"/ f"{CONFIG['dataset']['dataset']}"
+        if CONFIG["dataset"]["binary_labels"]:
+            results_dir = Path(__file__).resolve().parent / "results"/ "labels"/ f"{CONFIG['dataset']['dataset']}_binary"
+        elif CONFIG["dataset"]["PCA_components"] is not None:
+            results_dir = Path(__file__).resolve().parent / "results"/ "labels"/ f"{CONFIG['dataset']['dataset']}_PCA_{CONFIG['dataset']['PCA_components']}"
+        else:
+            results_dir = Path(__file__).resolve().parent / "results"/ "labels"/ f"{CONFIG['dataset']['dataset']}"
         results_dir.mkdir(parents=True, exist_ok=True)
 
         sweep_iterations_hl = CONFIG["soga"].get("n_pruned_soga_sweep_iterations")
@@ -310,18 +314,75 @@ def main():
                 "bound_violations_pct_avg_violation": float(bound_summary["% avg violation"]),
                 "bound_violations_max_pct_violation": float(bound_summary["max % violation"]),
             })
-
-            gap_summary = violation_gaps_summary["mean"].to_dict()
             summary_row.update({
-                "violation_gaps_test_disagreement_minus_MC_disagreement_mean": float(gap_summary["test_disagreement - MC_disagreement"]),
-                "violation_gaps_test_disagreement_minus_SOGA_mean": float(gap_summary["test_disagreement - SOGA"]),
-                "violation_gaps_MC_disagreement_minus_SOGA_mean": float(gap_summary["MC_disagreement - SOGA"]),
+                "violation_gaps_test_disagreement_minus_MC_disagreement_mean": float(
+                    violation_gaps_summary.loc[
+                        "test_disagreement - MC_disagreement", "mean"
+                    ]
+                ),
+                "violation_gaps_test_disagreement_minus_SOGA_mean": float(
+                    violation_gaps_summary.loc[
+                        "test_disagreement - SOGA", "mean"
+                    ]
+                ),
+                "violation_gaps_MC_disagreement_minus_SOGA_mean": float(
+                    violation_gaps_summary.loc[
+                        "MC_disagreement - SOGA", "mean"
+                    ]
+                ),
+
+                # "violation_gaps_test_disagreement_minus_MC_disagreement_q1": float(
+                #     violation_gaps_summary.loc[
+                #         "test_disagreement - MC_disagreement", "q1"
+                #     ]
+                # ),
+                # "violation_gaps_test_disagreement_minus_SOGA_q1": float(
+                #     violation_gaps_summary.loc[
+                #         "test_disagreement - SOGA", "q1"
+                #     ]
+                # ),
+                # "violation_gaps_MC_disagreement_minus_SOGA_q1": float(
+                #     violation_gaps_summary.loc[
+                #         "MC_disagreement - SOGA", "q1"
+                #     ]
+                # ),
+
+                "violation_gaps_test_disagreement_minus_MC_disagreement_median": float(
+                    violation_gaps_summary.loc[
+                        "test_disagreement - MC_disagreement", "median"
+                    ]
+                ),
+                "violation_gaps_test_disagreement_minus_SOGA_median": float(
+                    violation_gaps_summary.loc[
+                        "test_disagreement - SOGA", "median"
+                    ]
+                ),
+                "violation_gaps_MC_disagreement_minus_SOGA_median": float(
+                    violation_gaps_summary.loc[
+                        "MC_disagreement - SOGA", "median"
+                    ]
+                ),
+
+                # "violation_gaps_test_disagreement_minus_MC_disagreement_q3": float(
+                #     violation_gaps_summary.loc[
+                #         "test_disagreement - MC_disagreement", "q3"
+                #     ]
+                # ),
+                # "violation_gaps_test_disagreement_minus_SOGA_q3": float(
+                #     violation_gaps_summary.loc[
+                #         "test_disagreement - SOGA", "q3"
+                #     ]
+                # ),
+                # "violation_gaps_MC_disagreement_minus_SOGA_q3": float(
+                #     violation_gaps_summary.loc[
+                #         "MC_disagreement - SOGA", "q3"
+                #     ]
+                # ),
             })
-
             summary_df = pd.DataFrame([summary_row])
-            summary_path = results_dir / f"SEED_{CONFIG['dataset']['random_state']}_hard_labels_summary.csv"
+            summary_path = results_dir / f"SEED_{CONFIG['model']['random_state']}_hard_labels_summary.csv"
             summary_df.to_csv(summary_path, index=False, float_format="%.6g")
-
+            print("saved in ", summary_path)
             if CONFIG["output"]["show_plots"]:
                 plot_surrogate_hard_labels_vs_disagreement(results)
                 plot_surrogate_hard_labels_vs_accuracy_diff(results)

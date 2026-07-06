@@ -1,0 +1,20 @@
+\begin{table*}[h]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{MC--SOGA} & \multicolumn{2}{c}{MC--Test} & \multicolumn{2}{c}{SOGA--Test} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Dataset & Corr. & Avg. error & Corr. & Avg. error & Corr. & Avg. error \\
+\midrule
+wine & $0.990 \pm 0.012$ & $0.021 \pm 0.012$ & $0.985 \pm 0.006$ & $0.034 \pm 0.008$ & $0.979 \pm 0.012$ & $0.041 \pm 0.011$ \\
+iris & $0.993 \pm 0.003$ & $0.023 \pm 0.006$ & $0.992 \pm 0.005$ & $0.027 \pm 0.007$ & $0.987 \pm 0.006$ & $0.035 \pm 0.007$ \\
+mnist\_PCA\_50 & $0.840 \pm 0.026$ & $0.175 \pm 0.010$ & $0.995 \pm 0.001$ & $0.021 \pm 0.002$ & $0.830 \pm 0.027$ & $0.171 \pm 0.009$ \\
+mnist\_binary & $0.873 \pm 0.041$ & $0.227 \pm 0.069$ & $0.996 \pm 0.001$ & $0.020 \pm 0.004$ & $0.867 \pm 0.042$ & $0.214 \pm 0.064$ \\
+\bottomrule
+\end{tabular}
+\caption{Pairwise comparison between Monte Carlo disagreement, test-set disagreement, and the SOGA-based distance. Entries report mean $\pm$ standard deviation across seeds.}
+\label{tab:three_way_comparison}
+\end{table*}

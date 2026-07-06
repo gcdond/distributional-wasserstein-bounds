@@ -136,7 +136,7 @@ def joint_gm_from_two_sklearn_relu_mlps(
 
     If drop_hidden_after_logits=False, the resulting joint state is:
 
-        [x, hidden_1, hidden_2, output_1, output_2]
+        [x, hidden_1, output_1, hidden_2, output_2]
 
     If drop_hidden_after_logits=True, the resulting joint state is:
 

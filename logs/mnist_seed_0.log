@@ -1,0 +1,37 @@
+Fitted input GM with per-label (10 components)
+Processing pairs:   0%|          | 0/10 [00:00<?, ?it/s]Processing pairs:  10%|█         | 1/10 [00:00<00:04,  2.13it/s]Processing pairs:  20%|██        | 2/10 [00:01<00:04,  1.84it/s]Processing pairs:  30%|███       | 3/10 [00:01<00:03,  2.08it/s]Processing pairs:  40%|████      | 4/10 [00:01<00:02,  2.29it/s]Processing pairs:  50%|█████     | 5/10 [00:02<00:02,  2.14it/s]Processing pairs:  60%|██████    | 6/10 [00:02<00:01,  2.13it/s]Processing pairs:  70%|███████   | 7/10 [00:03<00:01,  2.19it/s]Processing pairs:  80%|████████  | 8/10 [00:03<00:00,  2.09it/s]Processing pairs:  90%|█████████ | 9/10 [00:04<00:00,  2.22it/s]Processing pairs: 100%|██████████| 10/10 [00:04<00:00,  2.19it/s]Processing pairs: 100%|██████████| 10/10 [00:04<00:00,  2.15it/s]
+
+Summary:
+
+Spearman correlation:
+                       dist  disagreement  test_disagreement
+dist               1.000000      0.793939           0.765961
+disagreement       0.793939      1.000000           0.978728
+test_disagreement  0.765961      0.978728           1.000000
+
+Pearson correlation:
+                       dist  disagreement  test_disagreement
+dist               1.000000      0.824395           0.832865
+disagreement       0.824395      1.000000           0.996991
+test_disagreement  0.832865      0.996991           1.000000
+
+Average absolute error:
+                       dist  disagreement  test_disagreement
+dist               0.000000      0.234651           0.211834
+disagreement       0.234651      0.000000           0.025163
+test_disagreement  0.211834      0.025163           0.000000
+
+Median [q1, q3] of absolute error:
+                                            dist  ...              test_disagreement
+dist                                    0 [0, 0]  ...  0.206399 [0.189342, 0.280097]
+disagreement       0.222392 [0.192603, 0.304726]  ...  0.015356 [0.003378, 0.035371]
+test_disagreement  0.206399 [0.189342, 0.280097]  ...                       0 [0, 0]
+
+[3 rows x 3 columns]
+
+Slope dist vs disagreement:
+slope: 0.6197903822087556
+intercept: 0.044725926928154795
+
+Mean absolute difference between dist and disagreement:
+0.2346510736588836

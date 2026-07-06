@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{4}{c}{Logits} & \multicolumn{4}{c}{Labels} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Dataset & Mean error & Pearson & Spearman & Slope & Mean error & Pearson & Spearman & Slope \\
+\midrule
+wine & -- & -- & -- & $0.041 \pm 0.011$ & $0.979 \pm 0.012$ & $0.973 \pm 0.047$ \\
+iris & -- & -- & -- & $0.035 \pm 0.007$ & $0.987 \pm 0.006$ & $0.989 \pm 0.045$ \\
+mnist\_PCA\_50 & -- & -- & -- & $0.171 \pm 0.009$ & $0.830 \pm 0.027$ & $1.146 \pm 0.079$ \\
+mnist\_binary & -- & -- & -- & $0.214 \pm 0.064$ & $0.867 \pm 0.042$ & $1.104 \pm 0.026$ \\
+\bottomrule
+\end{tabular}
+\label{tab:soga_summary}
+\end{table*}

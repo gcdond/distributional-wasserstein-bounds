@@ -57,7 +57,7 @@ Typical changes:
 
 CONFIG = {
     "dataset": {
-        "dataset": "iris",          # "wine", "breast_cancer", "digits", "mnist", "iris", "fmnist"
+        "dataset": "mnist",          # "wine", "breast_cancer", "digits", "mnist", "iris", "fmnist"
         "test_size": 0.5,
         "random_state": 42,
         "PCA_components": None,  # Set to an integer to apply PCA and reduce dimensionality, if None no PCA is applied
@@ -89,7 +89,7 @@ CONFIG = {
     "soga": {
         "n_pruned_soga": 8,
         "n_pruned_soga_sweep_iterations": None, # set to None to disable sweep and run single SOGA with n_pruned_soga
-        "output_mode": "logits",  # "logits" or "hard_labels"
+        "output_mode": "hard_labels",  # "logits" or "hard_labels"
         "tmp_dir": "/tmp/output",
         "distance_scale": 0.5,
         "error_tolerance": 1e-3,
