@@ -2,7 +2,6 @@ import argparse
 
 from configs.config import CONFIG
 import ast
-
 def apply_cli_arguments():
     parser = argparse.ArgumentParser()
 

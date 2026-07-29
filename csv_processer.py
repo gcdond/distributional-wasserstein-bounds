@@ -1,15 +1,11 @@
 from pathlib import Path
 
 import pandas as pd
-# import argparse
 from utils.latex_summaries import main as generate_latex_summaries
 
-# parser = argparse.ArgumentParser()
-# parser.add_argument("--dataset", default="wine", help="dataset name (default: wine)")
-# args = parser.parse_args()
 
-# folder_path = Path(f"results/labels/{args.dataset}")
-# process results to obtain paper latex tables
+# Process results to obtain aggregate csv files and latex tables
+
 def main():
     CSV_PATHS = [
         Path("results/labels/iris"),

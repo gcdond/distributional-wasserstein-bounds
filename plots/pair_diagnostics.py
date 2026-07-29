@@ -1,11 +1,13 @@
 
-
+"""
+This is used for generating some plots in the supplementary material, regarding some pairwise diagnostics of the SOGA and MC methods.
+Can SOGA detect differences in behavior between two models that have similar accuracy? If so, can it also detect local internal differences?
+"""
 from __future__ import annotations
 
 from itertools import combinations
 from pathlib import Path
 from typing import Any, Mapping, Sequence
-import ast
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd

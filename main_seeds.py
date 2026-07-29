@@ -8,8 +8,6 @@ from utils.mlp_forward import mlp_logits
 from experiments.pairwise_surrogate import (
     run_logits_resolution_sweep_vs_mee,
     run_surrogate_joint_gm_vs_rmse,
-    joint_gm_from_two_sklearn_relu_mlps,
-    paired_output_rms_from_joint_gm,
 )
 from experiments.pairwise_hard_labels import (
     run_surrogate_hard_labels_vs_disagreement,
@@ -40,44 +38,7 @@ from utils.seed_results import (
 )
 
 from utils.cli import apply_cli_arguments
-from csv_processer import main as generate_csv_summaries
 from plots.non_diagonal_pairs import create_non_diagonal_pair_diagnostics
-
-# import argparse
-
-# parser = argparse.ArgumentParser()
-
-# parser.add_argument(
-#     "--dataset",
-#     type=str,
-#     default=CONFIG["dataset"]["dataset"],
-# )
-
-# parser.add_argument(
-#     "--seed",
-#     type=int,
-#     default=CONFIG["dataset"]["random_state"],
-# )
-# parser.add_argument(
-#     "--output_mode",
-#     type=str,
-#     default=CONFIG["soga"]["output_mode"],
-# )
-
-
-# args = parser.parse_args()
-
-# CONFIG["dataset"]["dataset"] = args.dataset
-# CONFIG["model"]["random_state"] = args.seed
-
-# if args.output_mode == "logits" or args.output_mode == "hard_labels":
-#     CONFIG["soga"]["output_mode"] = args.output_mode
-# else :
-#     raise ValueError(f"Unsupported output_mode: {args.output_mode}. Must be 'logits' or 'hard_labels'.")
-
-# if CONFIG['dataset']['binary_labels']:
-#     CONFIG["model"]["hidden_layer_sizes"]=(30,10)
-        
 
 
 def main():
@@ -98,14 +59,6 @@ def main():
         output_mode=CONFIG["soga"]["output_mode"],
     )
 
-    # pred = np.asarray(mlp.predict(data["X_test"]))
-    # raw = np.asarray(mlp_logits(mlp, data["X_test"]))
-    # # if reg_outputs.ndim == 1:
-    # #     reg_outputs = reg_outputs.reshape(-1, 1)
-    # if pred.ndim == 1:
-    #     pred = pred.reshape(-1, 1)
-    # if raw.ndim == 1:
-    #     raw = raw.reshape(-1, 1)
 
     # you need to evaluate y_pred
     input_dim, output_dim = get_input_output_dim_from_mlp(mlp)
@@ -125,49 +78,6 @@ def main():
     soga_config=CONFIG["soga"],
     output_mode=CONFIG['soga']['output_mode'],
     )   
-
-
-
-
-    # pis_self, mus_self, sigmas_self = joint_gm_from_two_sklearn_relu_mlps(
-    #     mlp,
-    #     mlp,
-    #     n_components=CONFIG["soga"]["n_pruned_soga"],
-    #     input_gm=input_gm,
-    #     error_tolerance=CONFIG["soga"].get("error_tolerance", 1e-4),
-    #     drop_hidden_after_logits=False,
-    # )
-
-    # # indices for architecture 8 -> 3 -> 2 -> 1
-    # x0 = 0
-    # h1_1 = np.arange(8, 11)
-    # h1_2 = np.arange(11, 13)
-    # y1   = np.arange(13, 14)
-
-    # h2_1 = np.arange(14, 17)
-    # h2_2 = np.arange(17, 19)
-    # y2   = np.arange(19, 20)
-
-    # m_h11, C_h11 = block_moment_summary(pis_self, mus_self, sigmas_self, h1_1, "BRANCH 1 HIDDEN LAYER 1")
-    # m_h21, C_h21 = block_moment_summary(pis_self, mus_self, sigmas_self, h2_1, "BRANCH 2 HIDDEN LAYER 1")
-
-    # m_h12, C_h12 = block_moment_summary(pis_self, mus_self, sigmas_self, h1_2, "BRANCH 1 HIDDEN LAYER 2")
-    # m_h22, C_h22 = block_moment_summary(pis_self, mus_self, sigmas_self, h2_2, "BRANCH 2 HIDDEN LAYER 2")
-
-    # m_y1, C_y1 = block_moment_summary(pis_self, mus_self, sigmas_self, y1, "BRANCH 1 OUTPUT")
-    # m_y2, C_y2 = block_moment_summary(pis_self, mus_self, sigmas_self, y2, "BRANCH 2 OUTPUT")
-
-    # print("\nLAYERWISE DIFFERENCES")
-    # print("hidden layer 1 mean diff:", np.linalg.norm(m_h11 - m_h21))
-    # print("hidden layer 1 cov trace ratio:", np.trace(C_h21) / np.trace(C_h11))
-
-    # print("hidden layer 2 mean diff:", np.linalg.norm(m_h12 - m_h22))
-    # print("hidden layer 2 cov trace ratio:", np.trace(C_h22) / np.trace(C_h12))
-
-    # print("output mean diff:", np.linalg.norm(m_y1 - m_y2))
-    # print("output cov trace ratio:", np.trace(C_y2) / np.trace(C_y1))
-    # input("Press Enter to continue...")
-
 
 
     # Run MC simulations to get logits for each MLP in the population

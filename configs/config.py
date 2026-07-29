@@ -1,56 +1,27 @@
 '''
 Schematic instructions:
 
-1. Choose the dataset in CONFIG["dataset"]:
-   - "wine"
-   - "breast_cancer"
-   - "digits"
+1. Choose the dataset in CONFIG["dataset"]
 
 2. Choose the base neural network in CONFIG["model"]:
-   - hidden_layer_sizes controls the architecture, e.g. (10,), (20,), (30, 10)
+   - hidden_layer_sizes controls the architecture, it shall be a string e.g. "(10,)","(30, 10)"
    - max_iter controls the number of training iterations
    - random_state controls the initialization
-   - sort_first_hidden_layer_by_magnitude=True reorders first-layer neurons by magnitude
 
 3. Choose how to generate the model population in CONFIG["population"]:
    - n_models is the number of randomly pruned models to create
    - include_original=True adds the unpruned base model as model 0
    - min_pruned_neurons and max_pruned_neurons control the pruning range
-   - random_seed controls the random pruning reproducibility
 
 4. Choose the SOGA approximation in CONFIG["soga"]:
    - n_pruned_soga is the mixture pruning budget used inside SOGA
    - output_mode="hard_labels" compares hard classification outputs
    - output_mode="logits" compares final linear outputs
    - output_mode="regression" compares regression outputs
-   - distance_scale=0.5 keeps the current convention of returning GW2 / 2. This is actually because GW2_2 fast computes squared Wasserstein. To comopare to MEE,
-   the correct comparison is to sqrt(GW2)
-
-5. Choose the Monte Carlo comparison in CONFIG["mc"]:
-   - n_samples controls how many X ~ N(0, I) samples are drawn. To be extended for arbitrary distributions...
 
 6. Choose pairwise comparison settings in CONFIG["pairwise"]:
    - max_pairs=None compares all model pairs
    - max_pairs=K randomly evaluates only K pairs
-
-7. Choose output behavior in CONFIG["output"]:
-   - show_plots=True displays the diagnostic plots
-
-Typical changes:
-   - Change dataset:
-       CONFIG["dataset"]["dataset"] = "digits"
-
-   - Change architecture:
-       CONFIG["model"]["hidden_layer_sizes"] = (30, 10)
-
-   - Compare logits instead of hard labels:
-       CONFIG["soga"]["output_mode"] = "logits"
-
-   - Reduce runtime:
-       CONFIG["population"]["n_models"] = 5
-       CONFIG["pairwise"]["max_pairs"] = 10
-       CONFIG["mc"]["n_samples"] = 5000
-       CONFIG["soga"]["n_pruned_soga"] = 3
 '''
 
 
@@ -58,7 +29,7 @@ Typical changes:
 
 CONFIG = {
     "dataset": {
-        "dataset": "fmnist",          # "wine", "breast_cancer", "digits", "mnist", "iris", "fmnist", "california"
+        "dataset": "fmnist",          #for classification "wine", "breast_cancer", "digits", "mnist", "iris", "fmnist", for regression: "california", "appliances_energy", "energy_efficiency", "superconductivity", "aids"
         "test_size": 0.5,
         "random_state": 42,
         "PCA_components": None,  # Set to an integer to apply PCA and reduce dimensionality, if None no PCA is applied

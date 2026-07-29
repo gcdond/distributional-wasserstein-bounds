@@ -29,8 +29,6 @@ def _load_uci_regression_dataset(dataset):
         "superconductivity": 464,
         "super": 464,
 
-        "parkinsons_telemonitoring": 189,
-        "parkinsons": 189,
 
         "aids": 890,
     }
@@ -159,7 +157,6 @@ def load_dataset(dataset, test_size=0.5, random_state=42, PCA_components=None,
     """
 
     # classification_datasets = {"wine", "breast_cancer", "digits", "iris", "mnist", "fmnist"}
-    # regression_datasets = {"diabetes", "california_housing"}
 
     # ============================================================
     # MNIST / Fashion-MNIST classification
@@ -276,8 +273,6 @@ def load_dataset(dataset, test_size=0.5, random_state=42, PCA_components=None,
         "energy",
         "superconductivity",
         "super",
-        "parkinsons_telemonitoring",
-        "parkinsons",
         "aids",
     ]:
         X, y = _load_uci_regression_dataset(dataset)
@@ -287,7 +282,7 @@ def load_dataset(dataset, test_size=0.5, random_state=42, PCA_components=None,
         raise ValueError(
             f"Unsupported dataset: {dataset}. Supported datasets are: "
             "'wine', 'breast_cancer', 'digits', 'iris', 'mnist', 'fmnist', "
-            "'diabetes', 'california_housing', 'appliances_energy', 'energy_efficiency', 'superconductivity', 'parkinsons_telemonitoring', 'parkinsons'."
+            "'diabetes', 'california_housing', 'appliances_energy', 'energy_efficiency', 'superconductivity', 'aids'."
         )
     if data is not None: #already loaded X and y for UCI regression datasets
         X = data.data

@@ -1,3 +1,8 @@
+"""
+Script for running parallel ablation experiments, varying the maximum number of mixture components allowed.
+"""
+
+
 from configs.config import CONFIG
 from datasets.loaders import load_dataset
 from experiments.training import train_mlp_classifier

@@ -260,11 +260,7 @@ def run_surrogate_joint_gm_vs_rmse(
             )
         else:
             empirical_w2 = float("nan")
-        # test-set disagreement (if predictions were stored in the population)
-        # if "pred" in item_i and "pred" in item_j:
-        #     test_disagreement = disagreement_rate(item_i["pred"], item_j["pred"])
-        # else:
-        #     test_disagreement = float("nan")
+
         if "mee" in item_i and "mee" in item_j:
             delta_mee = np.abs(item_i["mee"] - item_j["mee"])
         else:
