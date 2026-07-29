@@ -461,9 +461,9 @@ def plot_labels_sweep_violations(results, save_path=None):
         label="Avg. violation",
     )
 
-    ax_left.set_xlabel("Number of components", fontsize=11)
-    ax_left.set_ylabel("% of violations", fontsize=11)
-    ax_right.set_ylabel("Avg. violation", fontsize=11)
+    ax_left.set_xlabel("Number of components", fontsize=15)
+    ax_left.set_ylabel("% of violations", fontsize=15)
+    ax_right.set_ylabel("Avg. violation", fontsize=15)
     # ax_right.set_ylim(-1.05, 1.05)
 
     _apply_paper_style(ax_left)
@@ -482,7 +482,7 @@ def plot_labels_sweep_violations(results, save_path=None):
         loc="upper center",
         bbox_to_anchor=(0.5, 1.18),
         ncol=2,
-        fontsize=9,
+        fontsize=13,
     )
 
     fig.tight_layout(rect=[0, 0, 1, 0.92])

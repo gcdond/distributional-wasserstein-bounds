@@ -1,3 +1,5 @@
+# deprecated, use parallelized files instead
+
 from configs.config import CONFIG
 from datasets.loaders import load_dataset
 from experiments.training import train_mlp_classifier
@@ -60,7 +62,7 @@ parser.add_argument(
 args = parser.parse_args()
 
 CONFIG["dataset"]["dataset"] = args.dataset
-CONFIG["dataset"]["random_state"] = args.seed
+CONFIG["model"]["random_state"] = args.seed
 
 if args.output_mode == "logits" or args.output_mode == "hard_labels":
     CONFIG["soga"]["output_mode"] = args.output_mode

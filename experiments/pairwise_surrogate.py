@@ -6,7 +6,7 @@ from utils.Wasserstein_functions import GW2_fast as gw2
 from utils.gm_slicer import split_joint_gm_into_two_views
 import sys
 import os
-from utils.transport_plans import offdiag_mass_cost, diagonal_plan_cost
+from utils.transport_plans import offdiag_mass_cost, diagonal_plan_cost,gaussian_input_cost_matrix
 from utils.metrics import disagreement_rate
 from utils.empirical_wass import empirical_joint_w2
 sys.path.append(os.path.abspath(".."))
@@ -194,7 +194,25 @@ def run_logits_resolution_sweep_vs_mee(
         "dist",
     ]]
 
+def paired_output_rms_from_joint_gm(pis, mus, sigmas, input_dim, output_dim):
+    y0 = slice(input_dim, input_dim + output_dim)
+    y1 = slice(input_dim + output_dim, input_dim + 2 * output_dim)
 
+    total = 0.0
+
+    for pi, mu, Sigma in zip(pis, mus, sigmas):
+        dm = mu[y0] - mu[y1]
+
+        Sdiff = (
+            Sigma[y0, y0]
+            + Sigma[y1, y1]
+            - Sigma[y0, y1]
+            - Sigma[y1, y0]
+        )
+
+        total += pi * (float(dm @ dm) + float(np.trace(Sdiff)))
+
+    return float(np.sqrt(max(total, 0.0)))
 
 
 
@@ -243,11 +261,14 @@ def run_surrogate_joint_gm_vs_rmse(
         else:
             empirical_w2 = float("nan")
         # test-set disagreement (if predictions were stored in the population)
-        if "pred" in item_i and "pred" in item_j:
-            test_disagreement = disagreement_rate(item_i["pred"], item_j["pred"])
+        # if "pred" in item_i and "pred" in item_j:
+        #     test_disagreement = disagreement_rate(item_i["pred"], item_j["pred"])
+        # else:
+        #     test_disagreement = float("nan")
+        if "mee" in item_i and "mee" in item_j:
+            delta_mee = np.abs(item_i["mee"] - item_j["mee"])
         else:
-            test_disagreement = float("nan")
-
+            delta_mee = float("nan")
         pis, mus, sigmas = joint_gm_from_two_sklearn_relu_mlps(
             item_i["mlp"],
             item_j["mlp"],
@@ -255,7 +276,11 @@ def run_surrogate_joint_gm_vs_rmse(
             input_gm=input_gm,
             error_tolerance=error_tolerance,
         )
-
+        paired_soga_rms = paired_output_rms_from_joint_gm(
+            pis, mus, sigmas,
+            input_dim=input_dim,
+            output_dim=output_dim,
+        )
         pi0, mu0, sigma0, pi1, mu1, sigma1 = split_joint_gm_into_two_views(
             pis,
             mus,
@@ -263,6 +288,8 @@ def run_surrogate_joint_gm_vs_rmse(
             input_dim=input_dim,
             output_dim=output_dim,
         )
+        expected_view_dim = input_dim + output_dim
+
 
         wstar, gw2_val, M = gw2(
             pi0,
@@ -274,7 +301,19 @@ def run_surrogate_joint_gm_vs_rmse(
             return_M=True,
         )
 
-        offdiag_mass, offdiag_cost = offdiag_mass_cost(wstar, M)
+        
+        M_input = gaussian_input_cost_matrix(
+            mu0,
+            mu1,
+            sigma0,
+            sigma1,
+            input_dim=input_dim,
+        )
+
+        offdiag_mass, offdiag_cost = offdiag_mass_cost(
+            wstar,
+            M_input,
+        )
 
         is_diag = offdiag_mass < 1e-6 #below this threshold we consider the plan effectively diagonal
         if is_diag:
@@ -301,7 +340,7 @@ def run_surrogate_joint_gm_vs_rmse(
                 "n_pruned_j": item_j.get("n_pruned_model", np.nan),
                 "rmse": rmse,
                 "test_rmse": test_rmse,
-                "test_disagreement": test_disagreement,
+                # "test_disagreement": test_disagreement,
                 "gw2": gw2_val,
                 "dist": dist,
                 "is_diag": is_diag,
@@ -310,21 +349,53 @@ def run_surrogate_joint_gm_vs_rmse(
                 "diagonal_gain": diag_gain if not is_diag else 0.0,
                 "diagonal_gain_rel": diag_gain_rel if not is_diag else 0.0,
                 "empirical_w2": empirical_w2,
+                "delta_mee": delta_mee,
+                "paired_soga_rms": paired_soga_rms,
             }
         )
 
     df = pd.DataFrame(rows)
 
     non_diag_mask = ~df["is_diag"]
+    eps = 1e-12
+
+
+    df = df.copy()
+
+    # Old df["diagonal_gain"] is on the squared-cost scale:
+    #     diagonal_gain = diagonal_gw2 - optimal_gw2, here just for reference
+    optimal_gw2 = np.maximum(df["gw2"].to_numpy(dtype=float), 0.0)
+    diagonal_gw2 = np.maximum(
+        df["gw2"].to_numpy(dtype=float) + df["diagonal_gain"].to_numpy(dtype=float),
+        0.0,
+    )
+
+    optimal_dist = np.sqrt(optimal_gw2)
+    diagonal_dist = np.sqrt(diagonal_gw2)
+
+    diagonal_gain_dist = diagonal_dist - optimal_dist
+
+    diagonal_gain_dist_rel = np.where(
+        diagonal_dist > eps,
+        diagonal_gain_dist / diagonal_dist,
+        0.0,
+    )
+
+    df["_diagonal_gain_dist"] = diagonal_gain_dist
+    df["_diagonal_gain_dist_rel"] = diagonal_gain_dist_rel
+    df["_diagonal_dist"] = diagonal_dist
 
     transp_summary = {
         "n_pairs": len(df),
         "diag_rate": float(df["is_diag"].mean()),
         "non_diag_rate": float(non_diag_mask.mean()),
+
         "avg_off_diag_mass": float(df["off_diag_mass"].mean()),
         "max_off_diag_mass": float(df["off_diag_mass"].max()),
+
         "avg_cost_off_diag": float(df["cost_off_diag"].mean()),
         "max_cost_off_diag": float(df["cost_off_diag"].max()),
+
         "avg_off_diag_mass_when_non_diag": (
             float(df.loc[non_diag_mask, "off_diag_mass"].mean())
             if non_diag_mask.any()
@@ -335,27 +406,39 @@ def run_surrogate_joint_gm_vs_rmse(
             if non_diag_mask.any()
             else 0.0
         ),
+
+        # Same names as before, but now on the distance/RMS scale.
         "avg_diagonal_gain": (
-            float(df.loc[non_diag_mask, "diagonal_gain"].mean())
+            float(df.loc[non_diag_mask, "_diagonal_gain_dist"].mean())
             if non_diag_mask.any()
             else 0.0
         ),
+        "max_diagonal_gain": (
+            float(df.loc[non_diag_mask, "_diagonal_gain_dist"].max())
+            if non_diag_mask.any()
+            else 0.0
+        ),
+
+        # Same names as before, but now relative distance/RMS gain.
         "avg_diagonal_gain_rel": (
-            float(df.loc[non_diag_mask, "diagonal_gain_rel"].mean())
+            float(df.loc[non_diag_mask, "_diagonal_gain_dist_rel"].mean())
             if non_diag_mask.any()
             else 0.0
         ),
         "max_diagonal_gain_rel": (
-            float(df.loc[non_diag_mask, "diagonal_gain_rel"].max())
+            float(df.loc[non_diag_mask, "_diagonal_gain_dist_rel"].max())
             if non_diag_mask.any()
             else 0.0
         ),
+
+        # Same name as before, but now global relative distance/RMS gain.
         "global_diag_gain_rel": (
-            float(df["diagonal_gain"].sum() / df["gw2"].sum())
-            if df["gw2"].sum() > 1e-12
+            float(df["_diagonal_gain_dist"].sum() / df["_diagonal_dist"].sum())
+            if df["_diagonal_dist"].sum() > eps
             else 0.0
         ),
     }
+
 
     transp_summary_df = pd.DataFrame([transp_summary])
 

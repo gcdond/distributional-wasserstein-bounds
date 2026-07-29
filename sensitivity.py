@@ -1,5 +1,6 @@
 '''
-File for sensitivity analysis. (produces heatmaps)
+Use for sensitivity analysis across the number of components in input and the number of 
+SOGA components. (produces heatmaps)
 '''
 
 

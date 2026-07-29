@@ -466,7 +466,23 @@ def _transport_summary_row(summary, prefix):
         s = summary
 
     return {
+        # Non-diagonal transport frequency
         f"{prefix}_non_diag_rate_pct": 100.0 * float(s["non_diag_rate"]),
-        f"{prefix}_avg_diagonal_gain_rel_pct": 100.0 * float(s["avg_diagonal_gain_rel"]),
-        f"{prefix}_max_diagonal_gain_rel_pct": 100.0 * float(s["max_diagonal_gain_rel"]),
+
+        # Absolute transport gain from allowing non-diagonal coupling
+        f"{prefix}_avg_diagonal_gain": float(s["avg_diagonal_gain"]),
+        f"{prefix}_max_diagonal_gain": float(s["max_diagonal_gain"]),
+
+        # Relative transport gain from allowing non-diagonal coupling
+        f"{prefix}_avg_diagonal_gain_rel_pct": 100.0 * float(
+            s["avg_diagonal_gain_rel"]
+        ),
+        f"{prefix}_max_diagonal_gain_rel_pct": 100.0 * float(
+            s["max_diagonal_gain_rel"]
+        ),
+
+        # # Global relative gain over all pairs
+        f"{prefix}_global_diag_gain_rel_pct": 100.0 * float(
+            s["global_diag_gain_rel"]
+        ),
     }

@@ -120,6 +120,104 @@ def _propagate_hidden_layers_joint_state(
 
     return pis, mus, Sigmas, current_layer_idx, np.asarray(all_hidden_idx, dtype=int)
 
+def _find_duplicate_first_layer_neurons(p1, p2, *, atol=1e-12, rtol=1e-12):
+    """
+    Return mapping:
+        mlp2 first-layer neuron id -> mlp1 first-layer neuron id
+
+    A duplicated neuron has the same incoming weights and bias.
+    """
+    W1 = p1["hidden_weights"][0]
+    b1 = p1["hidden_biases"][0]
+
+    W2 = p2["hidden_weights"][0]
+    b2 = p2["hidden_biases"][0]
+
+    reuse = {}
+
+    for j2 in range(W2.shape[0]):
+        for j1 in range(W1.shape[0]):
+            if (
+                np.allclose(W2[j2], W1[j1], atol=atol, rtol=rtol)
+                and np.isclose(b2[j2], b1[j1], atol=atol, rtol=rtol)
+            ):
+                reuse[j2] = j1
+                break
+
+    return reuse
+
+def _propagate_first_relu_layer_with_reuse(
+    pis,
+    mus,
+    Sigmas,
+    W,
+    b,
+    initial_layer_idx,
+    reuse_idx_by_neuron,
+    max_components,
+    error_tolerance,
+    cov_threshold=None,
+    name="mlp_first_layer",
+):
+    """
+    Same logic as one layer of _propagate_hidden_layers_joint_state,
+    except selected neurons are reused from existing coordinates.
+    """
+
+    current_layer_idx = np.asarray(initial_layer_idx, dtype=int)
+
+    W = np.asarray(W, dtype=float)
+    b = np.asarray(b, dtype=float)
+
+    if W.shape[1] != len(current_layer_idx):
+        raise ValueError(
+            f"{name}: W has input dimension {W.shape[1]}, "
+            f"but current layer has {len(current_layer_idx)} variables."
+        )
+
+    next_layer_idx = []
+    all_hidden_idx = []
+
+    for neuron_id in range(W.shape[0]):
+
+        if neuron_id in reuse_idx_by_neuron:
+            reused_idx = int(reuse_idx_by_neuron[neuron_id])
+            next_layer_idx.append(reused_idx)
+            all_hidden_idx.append(reused_idx)
+            continue
+
+        pis, mus, Sigmas = split_gaussian_mixture_truncation(
+            pis=pis,
+            mus=mus,
+            Sigmas=Sigmas,
+            b_idx=current_layer_idx,
+            w=W[neuron_id],
+            a=b[neuron_id],
+            error_tolerance=error_tolerance,
+            cov_threshold=cov_threshold,
+        )
+
+        if max_components is not None and len(pis) > max_components:
+            pis, mus, Sigmas = gm_merger(
+                pis,
+                mus,
+                Sigmas,
+                n_components=max_components,
+            )
+
+        new_var_idx = mus[0].shape[0] - 1
+
+        next_layer_idx.append(new_var_idx)
+        all_hidden_idx.append(new_var_idx)
+
+    return (
+        pis,
+        mus,
+        Sigmas,
+        np.asarray(next_layer_idx, dtype=int),
+        np.asarray(all_hidden_idx, dtype=int),
+    )
+
 def joint_gm_from_two_sklearn_relu_mlps(
     mlp_1,
     mlp_2,
@@ -130,6 +228,7 @@ def joint_gm_from_two_sklearn_relu_mlps(
     cov_threshold=None, #optional covariance threshold for sparse updates... ex. 1e-3
     drop_hidden_after_logits=True,
     return_metadata=False,
+    keep_duplicate_first_layer_neurons=True,
 ):
     """
     Jointly propagate a common input Gaussian mixture through two sklearn ReLU MLPs.
@@ -203,10 +302,17 @@ def joint_gm_from_two_sklearn_relu_mlps(
 
     p1 = _extract_sklearn_relu_mlp_params(mlp_1, name="mlp_1")
     p2 = _extract_sklearn_relu_mlp_params(mlp_2, name="mlp_2")
-
+    
     input_dim_1 = p1["input_dim"]
     input_dim_2 = p2["input_dim"]
+    reuse_first_layer_duplicates = (
+    drop_hidden_after_logits and keep_duplicate_first_layer_neurons
+    )
 
+    if reuse_first_layer_duplicates:
+        first_layer_reuse = _find_duplicate_first_layer_neurons(p1, p2)
+    else:
+        first_layer_reuse = {}
     if input_dim_1 != input_dim_2:
         raise ValueError(
             f"The two MLPs must have the same input dimension. "
@@ -255,6 +361,8 @@ def joint_gm_from_two_sklearn_relu_mlps(
         cov_threshold=cov_threshold,
         name="mlp_1",
     )
+    n_first_hidden_1 = p1["hidden_weights"][0].shape[0]
+    first_hidden_1_idx = hidden_1_idx[:n_first_hidden_1]
 
     # --------------------------------------------------------
     # 2. Append output/logits of model 1 immediately
@@ -271,15 +379,43 @@ def joint_gm_from_two_sklearn_relu_mlps(
     )
 
     output_1_idx = np.arange(output_1_start, mus.shape[1], dtype=int)
-
     # --------------------------------------------------------
-    # 3. Optionally drop hidden neurons of model 1
+    # 3. Optionally drop hidden neurons of model 1.
     #
-    # After this, the state is:
+    # If requested, keep duplicated first-layer neurons needed by model 2.
+    # After this, the state is either:
     #     [x, output_1]
+    # or:
+    #     [x, output_1, reused first-layer neurons]
     # --------------------------------------------------------
+    reuse_idx_for_mlp2_first_layer = {}
+
     if drop_hidden_after_logits:
-        keep_idx = np.concatenate([input_idx, output_1_idx])
+        if reuse_first_layer_duplicates and first_layer_reuse:
+            hidden_1_needed_old = np.array(
+                sorted(
+                    {
+                        int(first_hidden_1_idx[j1])
+                        for j1 in first_layer_reuse.values()
+                    }
+                ),
+                dtype=int,
+            )
+        else:
+            hidden_1_needed_old = np.array([], dtype=int)
+
+        keep_idx = np.concatenate(
+            [
+                input_idx,
+                output_1_idx,
+                hidden_1_needed_old,
+            ]
+        )
+
+        old_to_new = {
+            int(old_idx): int(new_idx)
+            for new_idx, old_idx in enumerate(keep_idx)
+        }
 
         pis, mus, Sigmas = _keep_coordinates(
             pis=pis,
@@ -296,28 +432,78 @@ def joint_gm_from_two_sklearn_relu_mlps(
             dtype=int,
         )
 
+        # Map MLP2 first-layer neuron id -> new coordinate index.
+        for j2, j1 in first_layer_reuse.items():
+            old_idx = int(first_hidden_1_idx[j1])
+            reuse_idx_for_mlp2_first_layer[j2] = old_to_new[old_idx]
+
         hidden_1_idx = np.array([], dtype=int)
         last_hidden_1_idx = np.array([], dtype=int)
 
     # --------------------------------------------------------
-    # 4. Propagate hidden ReLUs of model 2
+    # 4. Propagate hidden ReLUs of model 2.
     #
-    # Important:
-    # Even if model 1 hidden neurons were dropped, model 2 still reads
-    # from the original input coordinates.
+    # If duplicate first-layer neurons were kept from model 1,
+    # reuse them instead of recomputing the same ReLU truncations.
     # --------------------------------------------------------
-    pis, mus, Sigmas, last_hidden_2_idx, hidden_2_idx = _propagate_hidden_layers_joint_state(
-        pis=pis,
-        mus=mus,
-        Sigmas=Sigmas,
-        hidden_weights=p2["hidden_weights"],
-        hidden_biases=p2["hidden_biases"],
-        initial_layer_idx=input_idx,
-        max_components=n_components,
-        error_tolerance=error_tolerance,
-        cov_threshold=cov_threshold,
-        name="mlp_2",
-    )
+    if reuse_first_layer_duplicates and first_layer_reuse:
+        pis, mus, Sigmas, first_hidden_2_idx, first_hidden_2_all_idx = (
+            _propagate_first_relu_layer_with_reuse(
+                pis=pis,
+                mus=mus,
+                Sigmas=Sigmas,
+                W=p2["hidden_weights"][0],
+                b=p2["hidden_biases"][0],
+                initial_layer_idx=input_idx,
+                reuse_idx_by_neuron=reuse_idx_for_mlp2_first_layer,
+                max_components=n_components,
+                error_tolerance=error_tolerance,
+                cov_threshold=cov_threshold,
+                name="mlp_2_first_layer",
+            )
+        )
+
+        if len(p2["hidden_weights"]) > 1:
+            pis, mus, Sigmas, last_hidden_2_idx, rest_hidden_2_idx = (
+                _propagate_hidden_layers_joint_state(
+                    pis=pis,
+                    mus=mus,
+                    Sigmas=Sigmas,
+                    hidden_weights=p2["hidden_weights"][1:],
+                    hidden_biases=p2["hidden_biases"][1:],
+                    initial_layer_idx=first_hidden_2_idx,
+                    max_components=n_components,
+                    error_tolerance=error_tolerance,
+                    cov_threshold=cov_threshold,
+                    name="mlp_2_rest",
+                )
+            )
+
+            hidden_2_idx = np.concatenate(
+                [
+                    first_hidden_2_idx,
+                    rest_hidden_2_idx,
+                ]
+            )
+        else:
+            last_hidden_2_idx = first_hidden_2_idx
+            hidden_2_idx = first_hidden_2_idx
+
+    else:
+        pis, mus, Sigmas, last_hidden_2_idx, hidden_2_idx = (
+            _propagate_hidden_layers_joint_state(
+                pis=pis,
+                mus=mus,
+                Sigmas=Sigmas,
+                hidden_weights=p2["hidden_weights"],
+                hidden_biases=p2["hidden_biases"],
+                initial_layer_idx=input_idx,
+                max_components=n_components,
+                error_tolerance=error_tolerance,
+                cov_threshold=cov_threshold,
+                name="mlp_2",
+            )
+        )
 
     # --------------------------------------------------------
     # 5. Append output/logits of model 2

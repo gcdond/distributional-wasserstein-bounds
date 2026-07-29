@@ -6,6 +6,8 @@ import numpy as np
 from sklearn.mixture import GaussianMixture
 from sklearn.cluster import MiniBatchKMeans
 from threadpoolctl import threadpool_limits
+from sklearn.mixture import GaussianMixture
+
 
 
 
@@ -218,5 +220,74 @@ def stabilize_input_gm(input_gm):
     traces = np.trace(Sigmas, axis1=-2, axis2=-1)
     eps = np.maximum(1e-10, 1e-8 * traces / d)
     Sigmas = Sigmas + eps[:, None, None] * np.eye(d)
+
+    return pis, mus, Sigmas
+
+
+
+
+import numpy as np
+
+from utils.gm_utils import fit_gaussian_mixture_from_labels
+
+
+def prepare_input_gm(data, soga_config, output_mode):
+    """
+    Fit and regularize the input Gaussian mixture.
+    Returns
+        (pis, mus, Sigmas), or None if the input GM is disabled.
+    """
+
+    if output_mode=='regression':
+
+        gm = GaussianMixture(
+            n_components=10, #hyperparm on the number of components to be fitted
+            covariance_type="full",
+            reg_covar=1e-6,
+            random_state=0,
+        )
+        gm.fit(data["X_train"])
+
+        pis = gm.weights_
+        mus = gm.means_
+        Sigmas = gm.covariances_
+        
+        return pis, mus, Sigmas
+
+    gm_flag = soga_config.get("gm_n_components", None)
+
+    if gm_flag is not True:
+        print("Input GM disabled")
+        return None
+
+    pis, mus, Sigmas = fit_gaussian_mixture_from_labels(
+        data["X_train"],
+        data["y_train"],
+    )
+
+    print(
+        f"Fitted input GM with per-label "
+        f"({pis.shape[0]} components)"
+    )
+
+    # Enforce covariance symmetry.
+    Sigmas = 0.5 * (
+        Sigmas + np.swapaxes(Sigmas, -1, -2)
+    )
+
+    # Add a small diagonal regularization term.
+    d = Sigmas.shape[-1]
+    traces = np.trace(
+        Sigmas,
+        axis1=-2,
+        axis2=-1,
+    )
+
+    eps = np.maximum(
+        1e-10,
+        1e-8 * traces / d,
+    )
+
+    Sigmas += eps[:, None, None] * np.eye(d)
 
     return pis, mus, Sigmas

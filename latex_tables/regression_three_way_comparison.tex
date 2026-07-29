@@ -1,0 +1,22 @@
+\begin{table*}[h]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{MC--SOGA} & \multicolumn{2}{c}{MC--Test} & \multicolumn{2}{c}{SOGA--Test} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Dataset & Corr. & Avg. error & Corr. & Avg. error & Corr. & Avg. error \\
+\midrule
+Cal. Housing & $0.9550 \pm 0.0448$ & $0.070 \pm 0.028$ & $0.9960 \pm 0.0035$ & $0.032 \pm 0.012$ & $0.9473 \pm 0.0520$ & $0.081 \pm 0.032$ \\
+Diabetes & $0.9928 \pm 0.0036$ & $0.030 \pm 0.007$ & $0.9954 \pm 0.0017$ & $0.024 \pm 0.007$ & $0.9891 \pm 0.0046$ & $0.036 \pm 0.010$ \\
+App. Energy & $0.9333 \pm 0.0294$ & $0.225 \pm 0.137$ & $0.9985 \pm 0.0010$ & $0.036 \pm 0.013$ & $0.9282 \pm 0.0293$ & $0.231 \pm 0.141$ \\
+En. Efficiency & $0.9998 \pm 0.0002$ & $0.006 \pm 0.002$ & $0.9993 \pm 0.0008$ & $0.013 \pm 0.005$ & $0.9989 \pm 0.0012$ & $0.016 \pm 0.006$ \\
+AIDS clin. tr. & $0.9506 \pm 0.0132$ & $0.099 \pm 0.005$ & $0.9895 \pm 0.0025$ & $0.043 \pm 0.009$ & $0.9309 \pm 0.0184$ & $0.103 \pm 0.007$ \\
+Supercond. & $0.9456 \pm 0.0214$ & $0.071 \pm 0.015$ & $0.9948 \pm 0.0023$ & $0.020 \pm 0.004$ & $0.9387 \pm 0.0195$ & $0.076 \pm 0.014$ \\
+\bottomrule
+\end{tabular}
+\caption{Regression three-way comparison between Monte Carlo output RMS discrepancy, test-set output RMS discrepancy, and the SOGA-based distance. Entries report mean $\pm$ standard deviation across seeds.}
+\label{tab:regression_three_way_comparison}
+\end{table*}

@@ -1,6 +1,6 @@
 from configs.config import CONFIG
 from datasets.loaders import load_dataset
-from experiments.training import train_mlp_classifier
+from experiments.training import train_mlp
 from experiments.population import generate_population_from_config
 from experiments.pairwise_logits import add_mc_logits
 from utils.mlp_params import get_input_output_dim_from_mlp
@@ -8,18 +8,18 @@ from utils.mlp_forward import mlp_logits
 from experiments.pairwise_surrogate import (
     run_logits_resolution_sweep_vs_mee,
     run_surrogate_joint_gm_vs_rmse,
+    joint_gm_from_two_sklearn_relu_mlps,
+    paired_output_rms_from_joint_gm,
 )
 from experiments.pairwise_hard_labels import (
     run_surrogate_hard_labels_vs_disagreement,
     run_hard_labels_resolution_sweep_vs_disagreement,
     summarize_bound_violations,
     summarize_violation_gaps,
+    summarize_bound_violations_regression,
 )
 from plots.plot_utils import (
     print_summary_and_correlations,
-    _transport_summary_row,
-    _three_way_pairwise_summary_row,
-    _pairwise_summary_row,
 )
 from plots.plotting import (plot_surrogate_joint_gm_vs_mee,
                                             plot_surrogate_hard_labels_vs_disagreement,
@@ -28,93 +28,148 @@ from plots.plotting import (plot_surrogate_joint_gm_vs_mee,
                                             plot_logits_resolution_sweep_summary,
                                             plot_hard_labels_resolution_sweep_summary,
                                             plot_hard_labels_resolution_sweep_boxplot)
-from utils.gm_utils import fit_gaussian_mixture_from_labels
-import numpy as np
-import pandas as pd
-from pathlib import Path
-
-import argparse
-
-parser = argparse.ArgumentParser()
-
-parser.add_argument(
-    "--dataset",
-    type=str,
-    default=CONFIG["dataset"]["dataset"],
+from plots.pair_diagnostics import create_logits_pair_diagnostics
+from utils.gm_utils import prepare_input_gm
+from utils.seed_results import (
+    build_hard_labels_summary_row,
+    build_logits_summary_row,
+    get_results_dir,
+    save_results_csv,
+    save_summary_csv,
+    flatten_summary_df,
 )
 
-parser.add_argument(
-    "--seed",
-    type=int,
-    default=CONFIG["dataset"]["random_state"],
-)
-parser.add_argument(
-    "--output_mode",
-    type=str,
-    default=CONFIG["soga"]["output_mode"],
-)
+from utils.cli import apply_cli_arguments
+from csv_processer import main as generate_csv_summaries
+from plots.non_diagonal_pairs import create_non_diagonal_pair_diagnostics
+
+# import argparse
+
+# parser = argparse.ArgumentParser()
+
+# parser.add_argument(
+#     "--dataset",
+#     type=str,
+#     default=CONFIG["dataset"]["dataset"],
+# )
+
+# parser.add_argument(
+#     "--seed",
+#     type=int,
+#     default=CONFIG["dataset"]["random_state"],
+# )
+# parser.add_argument(
+#     "--output_mode",
+#     type=str,
+#     default=CONFIG["soga"]["output_mode"],
+# )
 
 
-args = parser.parse_args()
+# args = parser.parse_args()
 
-CONFIG["dataset"]["dataset"] = args.dataset
-CONFIG["model"]["random_state"] = args.seed
+# CONFIG["dataset"]["dataset"] = args.dataset
+# CONFIG["model"]["random_state"] = args.seed
 
-if args.output_mode == "logits" or args.output_mode == "hard_labels":
-    CONFIG["soga"]["output_mode"] = args.output_mode
-else :
-    raise ValueError(f"Unsupported output_mode: {args.output_mode}. Must be 'logits' or 'hard_labels'.")
+# if args.output_mode == "logits" or args.output_mode == "hard_labels":
+#     CONFIG["soga"]["output_mode"] = args.output_mode
+# else :
+#     raise ValueError(f"Unsupported output_mode: {args.output_mode}. Must be 'logits' or 'hard_labels'.")
 
-if CONFIG['dataset']['binary_labels']:
-    CONFIG["model"]["hidden_layer_sizes"]=(30,10)
+# if CONFIG['dataset']['binary_labels']:
+#     CONFIG["model"]["hidden_layer_sizes"]=(30,10)
         
 
 
-
 def main():
+    apply_cli_arguments() #main arguments can be passed via command line to override the default values in CONFIG
+    results_dir = get_results_dir(
+            CONFIG["dataset"]["dataset"],
+            CONFIG["soga"]["output_mode"],
+            binary_labels=CONFIG["dataset"]["binary_labels"],
+            pca_components=CONFIG["dataset"]["PCA_components"],
+    )
+
     #dataset loading and MLP training
     data = load_dataset(**CONFIG["dataset"])
-
-    mlp = train_mlp_classifier(
+    mlp = train_mlp(
         X_train=data["X_train"],
         y_train=data["y_train"],
         model_config=CONFIG["model"],
+        output_mode=CONFIG["soga"]["output_mode"],
     )
+
+    # pred = np.asarray(mlp.predict(data["X_test"]))
+    # raw = np.asarray(mlp_logits(mlp, data["X_test"]))
+    # # if reg_outputs.ndim == 1:
+    # #     reg_outputs = reg_outputs.reshape(-1, 1)
+    # if pred.ndim == 1:
+    #     pred = pred.reshape(-1, 1)
+    # if raw.ndim == 1:
+    #     raw = raw.reshape(-1, 1)
+
+    # you need to evaluate y_pred
     input_dim, output_dim = get_input_output_dim_from_mlp(mlp)
+
     #create a population of MLPs from the base MLP 
     population = generate_population_from_config(
         base_mlp=mlp,
         population_config=CONFIG["population"],
+        output_mode=CONFIG["soga"]["output_mode"],
         X_eval=data["X_test"],
         y_eval=data["y_test"],
     )
 
-    # Fit once on the training set and reuse the same GM for both MC and SOGA.
-    gm_flag = CONFIG["soga"].get("gm_n_components", None)
+    # Fit and regularize the input Gaussian mixture if enabled in the configuration
+    input_gm = prepare_input_gm(
+    data=data,
+    soga_config=CONFIG["soga"],
+    output_mode=CONFIG['soga']['output_mode'],
+    )   
 
-    # If CONFIG['soga']['gm_n_components'] is True, use a per-label GM.
-    # If it is None, do not provide an input GM (input_gm = None).
-    if gm_flag is True:
-        # input_gm is exactly the tuple returned by fit_gaussian_mixture_from_labels
-        input_gm = fit_gaussian_mixture_from_labels(
-            data["X_train"], data["y_train"]
-        )
-        pis, mus, Sigmas = input_gm
-        print(f"Fitted input GM with per-label ({pis.shape[0]} components)")
-    else:
-        input_gm = None
-        print("Input GM disabled (CONFIG['soga']['gm_n_components'] is None)")
 
-    # If an input GM was produced, ensure numerical stability
-    if input_gm is not None:
-        pis, mus, Sigmas = input_gm
-        Sigmas = 0.5 * (Sigmas + np.swapaxes(Sigmas, -1, -2))
-        d = Sigmas.shape[-1]
-        traces = np.trace(Sigmas, axis1=-2, axis2=-1)
-        eps = np.maximum(1e-10, 1e-8 * traces / d)
-        Sigmas += eps[:, None, None] * np.eye(d)
-        # update input_gm tuple with regularized Sigmas
-        input_gm = (pis, mus, Sigmas)
+
+
+    # pis_self, mus_self, sigmas_self = joint_gm_from_two_sklearn_relu_mlps(
+    #     mlp,
+    #     mlp,
+    #     n_components=CONFIG["soga"]["n_pruned_soga"],
+    #     input_gm=input_gm,
+    #     error_tolerance=CONFIG["soga"].get("error_tolerance", 1e-4),
+    #     drop_hidden_after_logits=False,
+    # )
+
+    # # indices for architecture 8 -> 3 -> 2 -> 1
+    # x0 = 0
+    # h1_1 = np.arange(8, 11)
+    # h1_2 = np.arange(11, 13)
+    # y1   = np.arange(13, 14)
+
+    # h2_1 = np.arange(14, 17)
+    # h2_2 = np.arange(17, 19)
+    # y2   = np.arange(19, 20)
+
+    # m_h11, C_h11 = block_moment_summary(pis_self, mus_self, sigmas_self, h1_1, "BRANCH 1 HIDDEN LAYER 1")
+    # m_h21, C_h21 = block_moment_summary(pis_self, mus_self, sigmas_self, h2_1, "BRANCH 2 HIDDEN LAYER 1")
+
+    # m_h12, C_h12 = block_moment_summary(pis_self, mus_self, sigmas_self, h1_2, "BRANCH 1 HIDDEN LAYER 2")
+    # m_h22, C_h22 = block_moment_summary(pis_self, mus_self, sigmas_self, h2_2, "BRANCH 2 HIDDEN LAYER 2")
+
+    # m_y1, C_y1 = block_moment_summary(pis_self, mus_self, sigmas_self, y1, "BRANCH 1 OUTPUT")
+    # m_y2, C_y2 = block_moment_summary(pis_self, mus_self, sigmas_self, y2, "BRANCH 2 OUTPUT")
+
+    # print("\nLAYERWISE DIFFERENCES")
+    # print("hidden layer 1 mean diff:", np.linalg.norm(m_h11 - m_h21))
+    # print("hidden layer 1 cov trace ratio:", np.trace(C_h21) / np.trace(C_h11))
+
+    # print("hidden layer 2 mean diff:", np.linalg.norm(m_h12 - m_h22))
+    # print("hidden layer 2 cov trace ratio:", np.trace(C_h22) / np.trace(C_h12))
+
+    # print("output mean diff:", np.linalg.norm(m_y1 - m_y2))
+    # print("output cov trace ratio:", np.trace(C_y2) / np.trace(C_y1))
+    # input("Press Enter to continue...")
+
+
+
     # Run MC simulations to get logits for each MLP in the population
     _, population = add_mc_logits(
             population=population,
@@ -124,9 +179,6 @@ def main():
             input_gm=input_gm,
         )
     
-
-
-
     # ------------------------------------------------------------------------
     #---------------------------LOGITS experiments------------------------------------
     #------------------------------------------------------------------------
@@ -134,14 +186,16 @@ def main():
 
 
 
-    if CONFIG["soga"]["output_mode"] == "logits":
+    if CONFIG["soga"]["output_mode"] == "logits" or CONFIG["soga"]["output_mode"] == "regression":
         for item in population:
-            # Compute the test logits for each MLP in the population using the mlp_logits function
+            # Compute the test logits for each MLP in the population using the mlp_logits function, it is equivalent for regression outputs, since the last layer is linear and no activation is applied.
             item["test_logits"] = mlp_logits(item["mlp"], data["X_test"])
 
-        results_dir = Path(__file__).resolve().parent / "results"/ "logits"/ f"{CONFIG['dataset']['dataset']}"
-        results_dir.mkdir(parents=True, exist_ok=True)
-
+        #if output mode is regression,
+        # store the prediction
+        #  compute mee of each model in the population, (this should be done before ramification)
+        #  then for each pair compute |delta_mee|
+        
         sweep_iterations = CONFIG["soga"].get("n_pruned_soga_sweep_iterations")
 
         if sweep_iterations is None:
@@ -162,41 +216,52 @@ def main():
 
             plot_surrogate_joint_gm_vs_mee(
                 results)
-            if CONFIG["output"]["print_latex_summaries"]:
-                summary_row = {}
-                summary_row.update(
-                    _pairwise_summary_row(
-                        results,
-                        "dist",
-                        "test_rmse",
-                        "dist_test_rmse",
-                    )
-                )
-                summary_row.update(
-                    _transport_summary_row(
-                        transport_summary,
-                        "transport",
-                    )
-                )
-                summary_row.update(
-                    _three_way_pairwise_summary_row(
-                        results,
-                        ["dist", "rmse", "test_rmse"],
-                        "three_way",
-                    )
-                )
-                summary_row.update(
-                    _pairwise_summary_row(
-                        results,
-                        "dist",
-                        "empirical_w2",
-                        "dist_empirical_w2",
-                    )
-                )
+            if CONFIG["soga"]["output_mode"]=='logits':
+                create_logits_pair_diagnostics(results, population, data, input_gm, CONFIG, results_dir)
 
-                summary_df = pd.DataFrame([summary_row])
-                summary_path = results_dir / f"SEED_{CONFIG['model']['random_state']}_logits_summary.csv"
-                summary_df.to_csv(summary_path, index=False, float_format="%.6g")
+                if CONFIG["output"]["print_latex_summaries"]:
+                    summary_row = build_logits_summary_row(results, transport_summary)
+                    save_summary_csv(
+                        results_dir,
+                        CONFIG["model"]["random_state"],
+                        CONFIG["soga"]["output_mode"],
+                        summary_row,
+                    )
+
+            else:
+                # regression output mode
+                create_non_diagonal_pair_diagnostics(
+                    results, population, input_dim, output_dim, input_gm, CONFIG
+                )
+                bound_violation_summary = summarize_bound_violations_regression(results)
+                print("Bound violation summary for regression:")
+                print(bound_violation_summary)
+                if CONFIG["output"]["print_latex_summaries"]:
+
+                    summary_row = build_logits_summary_row(results, transport_summary)
+
+                    # Add regression bound violation diagnostics to the summary CSV
+                    violation_row = flatten_summary_df(
+                        bound_violation_summary,
+                        prefix="bound",
+                    )
+
+                    summary_row.update(violation_row)
+
+                    save_summary_csv(
+                        results_dir,
+                        CONFIG["model"]["random_state"],
+                        CONFIG["soga"]["output_mode"],
+                        summary_row,
+                    )
+
+
+                print(results[["paired_soga_rms", "rmse", "test_rmse", "dist"]].corr())
+
+
+
+
+
         else:
             # this runs a sweep over the number of SOGA components to see how the distributional summary is affected by the number of components in the SOGA approximation
             results = run_logits_resolution_sweep_vs_mee(
@@ -211,8 +276,11 @@ def main():
                 error_tolerance=CONFIG["soga"].get("error_tolerance", 1e-4),
             )
 
-            results_path = results_dir / "logits_resolution_sweep.csv"
-            results.to_csv(results_path, index=False)
+            results_path = save_results_csv(
+                results_dir,
+                "logits_resolution_sweep.csv",
+                results,
+            )
             print(f"Saved logits resolution sweep to {results_path}")
 
             if CONFIG["output"]["show_plots"]:
@@ -238,13 +306,6 @@ def main():
 
     elif CONFIG["soga"]["output_mode"] == "hard_labels":
         # this runs the hard labels experiments, which are similar to the logits experiments but use hard labels instead of logits
-        if CONFIG["dataset"]["binary_labels"]:
-            results_dir = Path(__file__).resolve().parent / "results"/ "labels"/ f"{CONFIG['dataset']['dataset']}_binary"
-        elif CONFIG["dataset"]["PCA_components"] is not None:
-            results_dir = Path(__file__).resolve().parent / "results"/ "labels"/ f"{CONFIG['dataset']['dataset']}_PCA_{CONFIG['dataset']['PCA_components']}"
-        else:
-            results_dir = Path(__file__).resolve().parent / "results"/ "labels"/ f"{CONFIG['dataset']['dataset']}"
-        results_dir.mkdir(parents=True, exist_ok=True)
 
         sweep_iterations_hl = CONFIG["soga"].get("n_pruned_soga_sweep_iterations")
 
@@ -274,118 +335,24 @@ def main():
 
             violation_gaps_summary=summarize_violation_gaps(results)
 
-            summary_row = {}
-            summary_row.update(
-                _pairwise_summary_row(
-                    results,
-                    "dist",
-                    "test_disagreement",
-                    "dist_test_disagreement",
-                )
+            summary_row = build_hard_labels_summary_row(
+                results,
+                transport_summary,
+                bound_violation_summary,
+                violation_gaps_summary,
             )
-            summary_row.update(
-                _transport_summary_row(
-                    transport_summary,
-                    "transport",
-                )
+            summary_path = save_summary_csv(
+                results_dir,
+                CONFIG["model"]["random_state"],
+                CONFIG["soga"]["output_mode"],
+                summary_row,
             )
-            summary_row.update(
-                _three_way_pairwise_summary_row(
-                    results,
-                    ["dist", "disagreement", "test_disagreement"],
-                    "three_way",
-                )
-            )
-            summary_row.update(
-                _pairwise_summary_row(
-                    results,
-                    "dist",
-                    "empirical_w2",
-                    "dist_empirical_w2",
-                )
-            )
-
-            bound_summary = bound_violation_summary.iloc[0].to_dict()
-            summary_row.update({
-                "bound_violations_pct_of_violations": float(bound_summary["% of violations"]),
-                "bound_violations_pct_of_violations_is_diag": float(bound_summary["% of violations is_diag"]),
-                "bound_violations_avg_violation_when_violated": float(bound_summary["avg violation when violated"]),
-                "bound_violations_max_violation": float(bound_summary["max violation"]),
-                "bound_violations_pct_avg_violation": float(bound_summary["% avg violation"]),
-                "bound_violations_max_pct_violation": float(bound_summary["max % violation"]),
-            })
-            summary_row.update({
-                "violation_gaps_test_disagreement_minus_MC_disagreement_mean": float(
-                    violation_gaps_summary.loc[
-                        "test_disagreement - MC_disagreement", "mean"
-                    ]
-                ),
-                "violation_gaps_test_disagreement_minus_SOGA_mean": float(
-                    violation_gaps_summary.loc[
-                        "test_disagreement - SOGA", "mean"
-                    ]
-                ),
-                "violation_gaps_MC_disagreement_minus_SOGA_mean": float(
-                    violation_gaps_summary.loc[
-                        "MC_disagreement - SOGA", "mean"
-                    ]
-                ),
-
-                # "violation_gaps_test_disagreement_minus_MC_disagreement_q1": float(
-                #     violation_gaps_summary.loc[
-                #         "test_disagreement - MC_disagreement", "q1"
-                #     ]
-                # ),
-                # "violation_gaps_test_disagreement_minus_SOGA_q1": float(
-                #     violation_gaps_summary.loc[
-                #         "test_disagreement - SOGA", "q1"
-                #     ]
-                # ),
-                # "violation_gaps_MC_disagreement_minus_SOGA_q1": float(
-                #     violation_gaps_summary.loc[
-                #         "MC_disagreement - SOGA", "q1"
-                #     ]
-                # ),
-
-                "violation_gaps_test_disagreement_minus_MC_disagreement_median": float(
-                    violation_gaps_summary.loc[
-                        "test_disagreement - MC_disagreement", "median"
-                    ]
-                ),
-                "violation_gaps_test_disagreement_minus_SOGA_median": float(
-                    violation_gaps_summary.loc[
-                        "test_disagreement - SOGA", "median"
-                    ]
-                ),
-                "violation_gaps_MC_disagreement_minus_SOGA_median": float(
-                    violation_gaps_summary.loc[
-                        "MC_disagreement - SOGA", "median"
-                    ]
-                ),
-
-                # "violation_gaps_test_disagreement_minus_MC_disagreement_q3": float(
-                #     violation_gaps_summary.loc[
-                #         "test_disagreement - MC_disagreement", "q3"
-                #     ]
-                # ),
-                # "violation_gaps_test_disagreement_minus_SOGA_q3": float(
-                #     violation_gaps_summary.loc[
-                #         "test_disagreement - SOGA", "q3"
-                #     ]
-                # ),
-                # "violation_gaps_MC_disagreement_minus_SOGA_q3": float(
-                #     violation_gaps_summary.loc[
-                #         "MC_disagreement - SOGA", "q3"
-                #     ]
-                # ),
-            })
-            summary_df = pd.DataFrame([summary_row])
-            summary_path = results_dir / f"SEED_{CONFIG['model']['random_state']}_hard_labels_summary.csv"
-            summary_df.to_csv(summary_path, index=False, float_format="%.6g")
             print("saved in ", summary_path)
             if CONFIG["output"]["show_plots"]:
                 plot_surrogate_hard_labels_vs_disagreement(results)
                 plot_surrogate_hard_labels_vs_accuracy_diff(results)
+
+
         else:
             #similarly to logits, we run a sweep over the number of SOGA components to see how the distributional summary is affected by the number of components in the SOGA approximation
             results = run_hard_labels_resolution_sweep_vs_disagreement(
@@ -401,8 +368,11 @@ def main():
                 binary_labels=CONFIG["dataset"].get("binary_labels", False),
             )
 
-            results_path = results_dir / "hard_labels_resolution_sweep.csv"
-            results.to_csv(results_path, index=False)
+            results_path = save_results_csv(
+                results_dir,
+                "hard_labels_resolution_sweep.csv",
+                results,
+            )
             print(f"Saved hard_labels resolution sweep to {results_path}")
 
             if CONFIG["output"]["show_plots"]:

@@ -122,6 +122,9 @@ def binary_mc_disagreement_from_pair(item_i, item_j, mc_logits_key="mc_logits"):
 
 
 def summarize_bound_violations(results):
+    '''
+    It requires columns: "accuracy_diff", "wasserstein", and optionally "is_diag".
+    '''
     if results.empty:
         return pd.DataFrame(
             [{
@@ -189,6 +192,7 @@ def summarize_violation_gaps(results) :   #signed quantities...
         "median": gaps.median(),
         "q3": gaps.quantile(0.75),
     })
+
 
 
 
@@ -413,7 +417,64 @@ def run_surrogate_hard_labels_vs_disagreement(
         "max_diagonal_gain": float(df.loc[~df["is_diag"], "diagonal_gain"].max()),
         "max_diagonal_gain_rel": float(df.loc[~df["is_diag"], "diagonal_gain_rel"].max()),
         "avg_diag_rel_gain_global": float(df.loc[~df["is_diag"], "diagonal_gain"].sum() / df["gw2"].sum()) if df["gw2"].sum() > 1e-12 else 0.0,
+        "global_diag_gain_rel": float(df.loc[~df["is_diag"], "diagonal_gain"].sum() / df["gw2"].sum()) if df["gw2"].sum() > 1e-12 else 0.0,
+
     }
+
 
     return df, transp_summary
 
+def summarize_bound_violations_regression(results):
+    '''
+    It requires columns: "delta_mee", "dist", and optionally "is_diag".
+    '''
+    if results.empty:
+        return pd.DataFrame(
+            [{
+                "% of violations": 0.0,
+                "% of violations when is_diag is True": 0.0,
+                "avg violation when violated": 0.0,
+                "std violation when violated": 0.0,
+                "max violation": 0.0,
+                "% avg violation": 0.0,
+                "max % violation": 0.0,
+            }]
+        )
+
+    violation = results["delta_mee"] - results["dist"]
+    violated = violation > 0
+    is_diag = results["is_diag"] if "is_diag" in results else pd.Series(False, index=results.index)
+
+    if violated.any():
+        violated_values = violation.loc[violated]
+        avg_violation = violated_values.mean()
+        std_violation = violated_values.std() if violated_values.shape[0] > 1 else 0.0
+        max_violation = violated_values.max()
+
+        pct_violated_values = 100.0 * violated_values / results.loc[violated, "dist"]
+        avg_pct_violation = pct_violated_values.mean()
+        max_pct_violation = pct_violated_values.max()
+    else:
+        avg_violation = 0.0
+        std_violation = 0.0
+        max_violation = 0.0
+        avg_pct_violation = 0.0
+        max_pct_violation = 0.0
+
+    if is_diag.any():
+        violated_when_diag = violated & is_diag
+        pct_violations_when_diag = 100.0 * violated_when_diag.sum() / is_diag.sum()
+    else:
+        pct_violations_when_diag = 0.0
+
+    return pd.DataFrame(
+        [{
+            "% of violations": 100.0 * violated.mean(),
+            "% of violations is_diag": pct_violations_when_diag,
+            "avg violation when violated": avg_violation,
+            "std violation when violated": std_violation,
+            "max violation": max_violation,
+            "% avg violation": avg_pct_violation,
+            "max % violation": max_pct_violation,
+        }]
+    )

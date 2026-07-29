@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{lccc}
+\toprule
+Dataset & MARE (\%) & Pearson & Slope \\
+\midrule
+Cal. Housing & $13.706 \pm 4.770$ & $0.9473 \pm 0.0520$ & $0.891 \pm 0.127$ \\
+Diabetes & $7.410 \pm 2.037$ & $0.9891 \pm 0.0046$ & $1.000 \pm 0.036$ \\
+App. Energy & $25.438 \pm 24.913$ & $0.9282 \pm 0.0293$ & $0.977 \pm 0.063$ \\
+En. Efficiency & $3.333 \pm 2.127$ & $0.9989 \pm 0.0012$ & $1.004 \pm 0.013$ \\
+AIDS clin. tr. & $11.110 \pm 1.060$ & $0.9309 \pm 0.0184$ & $0.890 \pm 0.044$ \\
+Supercond. & $10.157 \pm 1.279$ & $0.9387 \pm 0.0195$ & $0.854 \pm 0.061$ \\
+\bottomrule
+\end{tabular}
+\caption{Regression comparison between test-set RMS discrepancy and the SOGA-based Wasserstein distance. MARE denotes Mean Absolute Relative Error. Pearson is the Pearson correlation coefficient. Slope is obtained by fitting the empirical RMS discrepancy as a function of the SOGA distance.}
+\label{tab:regression_soga_summary}
+\end{table}

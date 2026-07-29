@@ -22,6 +22,7 @@ Schematic instructions:
    - n_pruned_soga is the mixture pruning budget used inside SOGA
    - output_mode="hard_labels" compares hard classification outputs
    - output_mode="logits" compares final linear outputs
+   - output_mode="regression" compares regression outputs
    - distance_scale=0.5 keeps the current convention of returning GW2 / 2. This is actually because GW2_2 fast computes squared Wasserstein. To comopare to MEE,
    the correct comparison is to sqrt(GW2)
 
@@ -57,7 +58,7 @@ Typical changes:
 
 CONFIG = {
     "dataset": {
-        "dataset": "mnist",          # "wine", "breast_cancer", "digits", "mnist", "iris", "fmnist"
+        "dataset": "fmnist",          # "wine", "breast_cancer", "digits", "mnist", "iris", "fmnist", "california"
         "test_size": 0.5,
         "random_state": 42,
         "PCA_components": None,  # Set to an integer to apply PCA and reduce dimensionality, if None no PCA is applied
@@ -67,16 +68,16 @@ CONFIG = {
     },
 
     "model": {
-        "hidden_layer_sizes": (300,100),
+        "hidden_layer_sizes": "(300,100)",
         "activation": "relu",
         "solver": "adam",
         "max_iter": 500,
-        "random_state": 42,
+        "random_state": 1,
         "sort_first_hidden_layer_by_magnitude": True,
     },
 
     "population": {
-        "n_models": 19,
+        "n_models": 19, #19,
         "generation_mode": "random_neuron_pruning",  # for now this is the only implemented mode
 
         # pruning settings (used when generation_mode == "random_neuron_pruning")
@@ -89,10 +90,10 @@ CONFIG = {
     "soga": {
         "n_pruned_soga": 8,
         "n_pruned_soga_sweep_iterations": None, # set to None to disable sweep and run single SOGA with n_pruned_soga
-        "output_mode": "hard_labels",  # "logits" or "hard_labels"
+        "output_mode": "hard_labels",  # "logits" or "hard_labels" or "regression"
         "tmp_dir": "/tmp/output",
         "distance_scale": 0.5,
-        "error_tolerance": 1e-3,
+        "error_tolerance": 1e-5,
         # the following is unused if sweep is enabled (!)
         "n_components_tournament": None, # use for higher components in the tournament, unused if mode is logits
         # If True: estimate one Gaussian per training label (per-class normals).
@@ -114,11 +115,21 @@ CONFIG = {
         "show_plots": True,
         "print_latex_summaries": True,
     },
-    #ATTENTION: the following settings are only used for sensitivity analysis, and override the corresponding main settings for SOGA and GM when running sensitivity.py. They are ignored in main_surrogate.py.
+    #ATTENTION: the following settings are only used for sensitivity analysis, and override the corresponding main settings for SOGA and GM when running sensitivity.py. They are ignored in main_seeds.py.
     "sensitivity": {
         "max_input_dim": 5,  # maximum input dimension to test for sensitivity (starting from 1; it affects the input gm)
         "n_ablations_input_dim": 5, # number of input dimensions ablations
         "max_n_sensitivity_tests":10,  # maximum number of SOGA components
         "n_ablations_soga": 10,  # number of SOGA ablations to run for sensitivity analysis (evenly spaced between 1 and max_n_sensitivity_tests)
+    },
+    "pair_diagnostics": {
+        "enabled": True,
+        "max_accuracy_diff": 0.03,
+        "selection_metric": "rmse",
+        "mc_column": "rmse",
+        "wasserstein_column": "dist",
+        "top_k": 1,
+        "feature_indices": (0,1),
+        "grid_size": 160,
     },
 }

@@ -9,10 +9,12 @@
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
 Dataset & Mean SD & Median SD & Mean SD & Median SD & Mean SD & Median SD \\
 \midrule
-wine & $0.030 \pm 0.027$ & $0.025 \pm 0.031$ & $-0.035 \pm 0.016$ & $-0.039 \pm 0.019$ & $0.065 \pm 0.025$ & $0.064 \pm 0.030$ \\
-iris & $0.025 \pm 0.013$ & $0.020 \pm 0.014$ & $-0.017 \pm 0.013$ & $-0.018 \pm 0.018$ & $0.043 \pm 0.018$ & $0.033 \pm 0.023$ \\
-mnist\_PCA\_50 & $0.223 \pm 0.013$ & $0.227 \pm 0.013$ & $0.009 \pm 0.006$ & $0.006 \pm 0.006$ & $0.214 \pm 0.014$ & $0.221 \pm 0.016$ \\
-mnist\_binary & $0.266 \pm 0.081$ & $0.260 \pm 0.081$ & $0.015 \pm 0.009$ & $0.010 \pm 0.004$ & $0.251 \pm 0.072$ & $0.256 \pm 0.078$ \\
+Wine & $0.032 \pm 0.028$ & $0.028 \pm 0.035$ & $-0.038 \pm 0.016$ & $-0.037 \pm 0.021$ & $0.070 \pm 0.030$ & $0.067 \pm 0.027$ \\
+Iris & $0.033 \pm 0.015$ & $0.027 \pm 0.016$ & $-0.014 \pm 0.010$ & $-0.012 \pm 0.012$ & $0.047 \pm 0.017$ & $0.039 \pm 0.019$ \\
+PCA MNIST & $0.194 \pm 0.014$ & $0.194 \pm 0.017$ & $0.014 \pm 0.007$ & $0.009 \pm 0.007$ & $0.180 \pm 0.018$ & $0.183 \pm 0.022$ \\
+MNIST & $0.155 \pm 0.018$ & $0.150 \pm 0.019$ & $0.016 \pm 0.003$ & $0.009 \pm 0.006$ & $0.139 \pm 0.019$ & $0.132 \pm 0.022$ \\
+FMNIST & $0.216 \pm 0.016$ & $0.215 \pm 0.020$ & $0.014 \pm 0.004$ & $0.011 \pm 0.006$ & $0.203 \pm 0.017$ & $0.201 \pm 0.019$ \\
+Bin. MNIST & $0.009 \pm 0.009$ & $0.004 \pm 0.004$ & $-0.011 \pm 0.005$ & $-0.004 \pm 0.003$ & $0.020 \pm 0.012$ & $0.011 \pm 0.009$ \\
 \bottomrule
 \end{tabular}
 \caption{Signed deviations are computed on violating pairs only. Positive values indicate that the first quantity is larger than the second. For each seed, mean and median signed deviations are computed across violating pairs. Entries report mean $\pm$ standard deviation across seeds.}

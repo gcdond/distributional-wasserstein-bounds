@@ -1,0 +1,2 @@
+i,j,model_id_i,model_id_j,n_pruned_i,n_pruned_j,rmse,test_rmse,gw2,dist,is_diag,off_diag_mass,cost_off_diag,diagonal_gain,diagonal_gain_rel,empirical_w2,delta_mee,paired_soga_rms,_diagonal_gain_dist,_diagonal_gain_dist_rel,_diagonal_dist,_model_i,_model_j,accuracy_i,accuracy_j,accuracy_diff
+6,18,6,18,74,76,53.82696283188854,52.8578987121582,2240.46544383357,47.333555157346574,True,0.0,0.0,0.0,0.0,55.600240705887536,,58.18426210953337,0.0,0.0,47.333555157346574,6,18,0.8429,0.8226,0.020299999999999985

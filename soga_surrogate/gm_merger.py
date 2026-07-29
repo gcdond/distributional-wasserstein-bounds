@@ -3,9 +3,9 @@ import heapq
 import numpy as np
 
 
-def gm_merger(pis, mus, Sigmas, n_components, threshold=0.01, prob_tol=1e-6):
+def gm_merger(pis, mus, Sigmas, n_components, threshold=0.0001, prob_tol=1e-6): #threshold
     """
-    Merge a Gaussian mixture into at most n_components using a greedy
+    Merge a Gaussian mixture into at most n_components using a
     closest-pair criterion.
 
     It keeps full covariances and uses:
