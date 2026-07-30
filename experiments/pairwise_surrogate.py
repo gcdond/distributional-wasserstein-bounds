@@ -7,7 +7,6 @@ from utils.gm_slicer import split_joint_gm_into_two_views
 import sys
 import os
 from utils.transport_plans import offdiag_mass_cost, diagonal_plan_cost,gaussian_input_cost_matrix
-from utils.metrics import disagreement_rate
 from utils.empirical_wass import empirical_joint_w2
 sys.path.append(os.path.abspath(".."))
 
@@ -116,83 +115,6 @@ def _run_logits_pairwise_analysis(
 
 
 
-
-def run_logits_resolution_sweep_vs_mee(
-    population,
-    input_dim,
-    output_dim,
-    n_pruned_soga,
-    n_pruned_soga_sweep_iterations,
-    input_gm=None,
-    max_pairs=None,
-    random_seed=0,
-    error_tolerance=1e-4,
-):
-    if n_pruned_soga_sweep_iterations is None:
-        raise ValueError("n_pruned_soga_sweep_iterations must be an integer for the sweep.")
-
-    if int(n_pruned_soga_sweep_iterations) < 1:
-        raise ValueError("n_pruned_soga_sweep_iterations must be >= 1.")
-
-    k_max = int(n_pruned_soga)
-    n_iterations = int(n_pruned_soga_sweep_iterations)
-    k_values = np.unique(np.round(np.linspace(1, k_max, n_iterations)).astype(int))
-
-    pairs = sample_pairs(
-        len(population),
-        max_pairs=max_pairs,
-        random_seed=random_seed,
-    )
-
-    sweep_frames = []
-    for k in k_values:
-        results_k = _run_logits_pairwise_analysis(
-            population=population,
-            input_dim=input_dim,
-            output_dim=output_dim,
-            n_pruned_soga=int(k),
-            pairs=pairs,
-            input_gm=input_gm,
-            error_tolerance=error_tolerance,
-        ).copy()
-
-        results_k["K"] = int(k)
-        results_k["absolute_error"] = np.abs(results_k["wasserstein"] - results_k["rmse"])
-        sweep_frames.append(results_k)
-
-    if not sweep_frames:
-        return pd.DataFrame(
-            columns=[
-                "K",
-                "i",
-                "j",
-                "model_id_i",
-                "model_id_j",
-                "n_pruned_i",
-                "n_pruned_j",
-                "wasserstein",
-                "rmse",
-                "absolute_error",
-                "gw2",
-                "dist",
-            ]
-        )
-
-    results = pd.concat(sweep_frames, ignore_index=True)
-    return results[[
-        "K",
-        "i",
-        "j",
-        "model_id_i",
-        "model_id_j",
-        "n_pruned_i",
-        "n_pruned_j",
-        "wasserstein",
-        "rmse",
-        "absolute_error",
-        "gw2",
-        "dist",
-    ]]
 
 def paired_output_rms_from_joint_gm(pis, mus, sigmas, input_dim, output_dim):
     y0 = slice(input_dim, input_dim + output_dim)

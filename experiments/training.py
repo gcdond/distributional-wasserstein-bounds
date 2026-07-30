@@ -3,13 +3,12 @@
 from sklearn.neural_network import MLPClassifier,MLPRegressor
 
 from utils.pruning import sort_first_hidden_layer_by_magnitude
-import ast
 
 
 def train_mlp_classifier(X_train, y_train, model_config):
 
     mlp = MLPClassifier(
-        hidden_layer_sizes=ast.literal_eval(model_config.get("hidden_layer_sizes", (10,))),
+        hidden_layer_sizes=tuple(model_config.get("hidden_layer_sizes", (10,))),
         activation=model_config.get("activation", "relu"),
         solver=model_config.get("solver", "adam"),
         learning_rate_init=model_config.get("learning_rate_init", 0.001),

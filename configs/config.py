@@ -19,7 +19,7 @@ Schematic instructions:
    - output_mode="logits" compares final linear outputs
    - output_mode="regression" compares regression outputs
 
-6. Choose pairwise comparison settings in CONFIG["pairwise"]:
+5. Choose pairwise comparison settings in CONFIG["pairwise"]:
    - max_pairs=None compares all model pairs
    - max_pairs=K randomly evaluates only K pairs
 '''
@@ -29,17 +29,17 @@ Schematic instructions:
 
 CONFIG = {
     "dataset": {
-        "dataset": "fmnist",          #for classification "wine", "breast_cancer", "digits", "mnist", "iris", "fmnist", for regression: "california", "appliances_energy", "energy_efficiency", "superconductivity", "aids"
+        "dataset": "mnist",          #for classification "wine", "breast_cancer", "digits", "mnist", "iris", "fmnist", for regression: "california", "appliances_energy", "energy_efficiency", "superconductivity", "aids"
         "test_size": 0.5,
         "random_state": 42,
-        "PCA_components": None,  # Set to an integer to apply PCA and reduce dimensionality, if None no PCA is applied
+        "PCA_components": 50,  # Set to an integer to apply PCA and reduce dimensionality, if None no PCA is applied
         "binary_labels": False,  # Set to True to keep only two classes.
-        "remove_ambiguous": False, # Set to True to remove ambiguous labels from the dataset. 
-        "keep_quantile": 0.7, # If remove_ambiguous is True, this controls the quantile of most ambiguous samples to remove (between 0 and 1).
+        "remove_ambiguous": True, # Set to True to remove ambiguous labels from the dataset. 
+        "keep_quantile": 0.5, # If remove_ambiguous is True, this controls the quantile of most ambiguous samples to remove (between 0 and 1).
     },
 
     "model": {
-        "hidden_layer_sizes": "(300,100)",
+        "hidden_layer_sizes": "(90,45)",
         "activation": "relu",
         "solver": "adam",
         "max_iter": 500,

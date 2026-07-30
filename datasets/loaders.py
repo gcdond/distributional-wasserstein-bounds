@@ -41,21 +41,6 @@ def _load_uci_regression_dataset(dataset):
     if dataset in ["appliances_energy", "appliances"]:
         X = X.drop(columns=["date"], errors="ignore")
 
-    elif dataset in ["parkinsons_telemonitoring", "parkinsons"]:
-        X = uci_data.data.features.copy()
-        y = uci_data.data.targets.copy()
-
-        # disease severity as scalar regression target.
-        y = y[["total_UPDRS"]]
-
-        X = X.drop(
-            columns=[
-                "motor_UPDRS",
-                "total_UPDRS",
-            ],
-            errors="ignore",
-        )
-
     X = pd.get_dummies(X, drop_first=False)
 
     X = X.to_numpy(dtype=np.float64)
@@ -82,6 +67,9 @@ def _filter_ambiguous_samples(
 
     The filtering is done on the full dataset before train/test split.
     If PCA_components is not None, PCA is applied before filtering.
+
+    Attention: this applies only if CONFIG["dataset"]["remove_ambiguous"] is True. If False, this function is not called.
+    It is used for some studies in supplementary material. Unused in main experiments.
     """
     X = np.asarray(X)
     y = np.asarray(y)
